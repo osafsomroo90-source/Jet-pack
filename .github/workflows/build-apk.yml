@@ -187,6 +187,7 @@ jobs:
           RELEASE_TITLE="Debug APK Build #${GITHUB_RUN_NUMBER}"
 
           NOTES_FILE="$(mktemp "${RUNNER_TEMP}/release-notes.XXXXXX.md")"
+          trap 'rm -f "$NOTES_FILE"' EXIT
           cat <<EOF > "$NOTES_FILE"
           - This is an automatically generated debug APK.
           - The APK was built by GitHub Actions.
@@ -197,13 +198,44 @@ jobs:
           - This APK is signed only with a temporary debug keystore.
           EOF
 
-          gh release create "$RELEASE_TAG" "$ASSET_PATH" \
+          if ! gh release create "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
             --title "$RELEASE_TITLE" \
             --target "$GITHUB_SHA" \
             --notes-file "$NOTES_FILE" \
-            --latest
+            --latest \
+            "${ASSET_PATH}#app-debug.apk"; then
+            echo "::warning::gh release create returned non-zero; checking if release exists so asset upload can be retried."
+          fi
 
-          rm -f "$NOTES_FILE"
+          if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Release $RELEASE_TAG was not created."
+            exit 1
+          fi
+
+          ASSET_COUNT="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[] | select(.name == "app-debug.apk" and .size > 0)] | length')"
+          if [ "$ASSET_COUNT" != "1" ]; then
+            echo "Release asset app-debug.apk not yet attached; uploading with retries..."
+            for attempt in 1 2 3; do
+              if gh release upload "$RELEASE_TAG" "${ASSET_PATH}#app-debug.apk" --repo "$GITHUB_REPOSITORY" --clobber; then
+                ASSET_COUNT="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[] | select(.name == "app-debug.apk" and .size > 0)] | length')"
+                if [ "$ASSET_COUNT" = "1" ]; then
+                  break
+                fi
+              fi
+              echo "Upload attempt $attempt did not confirm app-debug.apk; retrying..."
+              sleep 3
+            done
+          fi
+
+          ASSET_COUNT="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[] | select(.name == "app-debug.apk" and .size > 0)] | length')"
+          if [ "$ASSET_COUNT" != "1" ]; then
+            echo "::error::Release $RELEASE_TAG exists, but app-debug.apk failed to attach."
+            exit 1
+          fi
+
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --latest >/dev/null
+          echo "Verified app-debug.apk is attached to release $RELEASE_TAG."
 
       - name: Report APK download result
         if: always()
@@ -217,13 +249,15 @@ jobs:
 
           if [ "${{ steps.publish_release.outcome }}" = "success" ]; then
             echo "Verifying published GitHub Release..."
-            gh release view "$RELEASE_TAG"
-            RELEASE_TITLE="$(gh release view "$RELEASE_TAG" --json name --jq '.name')"
-            RELEASE_PAGE_URL="$(gh release view "$RELEASE_TAG" --json url --jq '.url')"
+            gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY"
+            RELEASE_TITLE="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json name --jq '.name')"
+            RELEASE_PAGE_URL="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json url --jq '.url')"
+            ASSET_INFO="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | select(.name == "app-debug.apk") | "\(.name) (\(.size) bytes)"')"
             echo "Release tag: $RELEASE_TAG"
             echo "Release title: $RELEASE_TITLE"
             echo "Release page URL: $RELEASE_PAGE_URL"
             echo "APK filename: app-debug.apk"
+            echo "Confirmed asset: $ASSET_INFO"
             echo "DIRECT APK DOWNLOAD: $DIRECT_URL"
             echo "Backup Actions artifact app-debug-apk remains available."
 
@@ -236,6 +270,7 @@ jobs:
               echo "- **Release title:** $RELEASE_TITLE"
               echo "- **Release page:** $RELEASE_PAGE_URL"
               echo "- **APK filename:** \`app-debug.apk\`"
+              echo "- **Confirmed asset:** $ASSET_INFO"
               echo "- **Backup:** Normal GitHub Actions artifact \`app-debug-apk\` remains available as a backup."
             } >> "$GITHUB_STEP_SUMMARY"
           else
