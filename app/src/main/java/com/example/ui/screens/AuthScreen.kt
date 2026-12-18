@@ -16,14 +16,18 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.PersonOutline
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -93,18 +97,19 @@ fun AuthScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding()
-            .padding(horizontal = 24.dp, vertical = 20.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 520.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Card(
-                shape = RoundedCornerShape(28.dp),
+                shape = RoundedCornerShape(26.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -113,7 +118,7 @@ fun AuthScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(232.dp)
+                            .height(156.dp)
                             .background(Color.White)
                     ) {
                         Image(
@@ -122,12 +127,12 @@ fun AuthScreen(
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(horizontal = 36.dp, vertical = 18.dp)
+                                .padding(horizontal = 32.dp, vertical = 12.dp)
                         )
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(6.dp)
+                                .height(5.dp)
                                 .align(Alignment.BottomCenter)
                                 .background(
                                     Brush.horizontalGradient(
@@ -142,8 +147,8 @@ fun AuthScreen(
                     }
 
                     Column(
-                        modifier = Modifier.padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
                             text = "JETPACK",
@@ -152,22 +157,22 @@ fun AuthScreen(
                         )
                         Text(
                             text = "Launch with Jetpack",
-                            style = MaterialTheme.typography.displaySmall,
+                            style = MaterialTheme.typography.headlineMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Sign in to sync your Jetpack voice & screen sessions, copilot preferences, and safeguards across devices.",
-                            style = MaterialTheme.typography.bodyLarge,
+                            text = "Hands-free Android voice control, live screen sharing, and 10-minute safety timer.",
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
                         AuthFeatureRow(
                             icon = Icons.Rounded.AutoAwesome,
-                            text = "Live multimodal screen & voice Gemini copilot"
+                            text = "Live multimodal screen & voice copilot"
                         )
                         AuthFeatureRow(
                             icon = Icons.Rounded.CloudDone,
-                            text = "Cloud-synced session logs and copilot settings"
+                            text = "Works offline as Guest or with Google sync"
                         )
                         AuthFeatureRow(
                             icon = Icons.Rounded.Timer,
@@ -188,44 +193,12 @@ fun AuthScreen(
                         text = errorMessage.orEmpty(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onErrorContainer,
-                        modifier = Modifier.padding(14.dp)
+                        modifier = Modifier.padding(12.dp)
                     )
                 }
             }
 
-            if (!isFirebaseConfigured) {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "Cloud sync & Gemini AI require google-services.json in the build. You can still launch Jetpack now for hands-free voice control, screen share, widget, and Quick Settings.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.padding(14.dp)
-                    )
-                }
-
-                Button(
-                    onClick = onContinueLocalMode,
-                    shape = RoundedCornerShape(18.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = Color.White
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp)
-                        .testTag("continue_local_mode_button")
-                ) {
-                    Text(
-                        text = "Launch Jetpack",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            } else {
+            if (isFirebaseConfigured) {
                 Button(
                     onClick = {
                         errorMessage = null
@@ -255,12 +228,12 @@ fun AuthScreen(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .height(54.dp)
                         .testTag("google_sign_in_button")
                 ) {
                     if (isLoading || isCheckingAutoSignIn) {
                         CircularProgressIndicator(
-                            modifier = Modifier.size(22.dp),
+                            modifier = Modifier.size(20.dp),
                             color = Color.White,
                             strokeWidth = 2.5.dp
                         )
@@ -284,6 +257,58 @@ fun AuthScreen(
                         )
                     }
                 }
+
+                OutlinedButton(
+                    onClick = onContinueLocalMode,
+                    enabled = !isLoading,
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .testTag("continue_guest_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PersonOutline,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Continue as Guest",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            } else {
+                Button(
+                    onClick = onContinueLocalMode,
+                    shape = RoundedCornerShape(18.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp)
+                        .testTag("continue_guest_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PersonOutline,
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = "Continue as Guest",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Text(
+                    text = "Local Guest Mode active (Firebase cloud sync not bundled in this build).",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }

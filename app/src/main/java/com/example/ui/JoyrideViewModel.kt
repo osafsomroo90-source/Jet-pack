@@ -643,42 +643,42 @@ class JoyrideViewModel(
                 selectTab(JoyrideTab.Controls)
                 "Opened Controls and session history." to "TAB • CONTROLS"
             }
-            normalized in setOf("go back", "navigate back") -> {
+            normalized in setOf("back", "go back", "navigate back") -> {
                 val badge = executeCopilotAction(CopilotAction.BACK, null)
                 val reply = if (badge != null) "Going back." else "Enable Jetpack Controls in Accessibility to go back across apps."
                 reply to badge
             }
-            normalized in setOf("go home", "home screen") -> {
+            normalized in setOf("home", "go home", "home screen") -> {
                 val badge = executeCopilotAction(CopilotAction.HOME, null)
                 val reply = if (badge != null) "Returning to home screen." else "Enable Jetpack Controls in Accessibility to jump home."
                 reply to badge
             }
-            normalized in setOf("recent apps", "open recents", "show recents") -> {
+            normalized in setOf("recents", "recent apps", "open recents", "show recents") -> {
                 val badge = executeCopilotAction(CopilotAction.RECENTS, null)
                 val reply = if (badge != null) "Opening recent apps." else "Enable Jetpack Controls in Accessibility to open recents."
                 reply to badge
             }
-            normalized in setOf("open notifications", "show notifications") -> {
+            normalized in setOf("notifications", "open notifications", "show notifications") -> {
                 val badge = executeCopilotAction(CopilotAction.NOTIFICATIONS, null)
                 val reply = if (badge != null) "Opening notifications." else "Enable Jetpack Controls in Accessibility to open notifications."
                 reply to badge
             }
-            normalized in setOf("open quick settings", "show quick settings") -> {
+            normalized in setOf("quick settings", "open quick settings", "show quick settings") -> {
                 val badge = executeCopilotAction(CopilotAction.QUICK_SETTINGS, null)
                 val reply = if (badge != null) "Opening Quick Settings." else "Enable Jetpack Controls in Accessibility to open Quick Settings."
                 reply to badge
             }
-            normalized == "scroll down" -> {
+            normalized in setOf("scroll down", "swipe down", "page down") -> {
                 val badge = executeCopilotAction(CopilotAction.SCROLL_DOWN, null)
                 val reply = if (badge != null) "Scrolled down." else "Nothing scrollable or Jetpack Controls is off."
                 reply to badge
             }
-            normalized == "scroll up" -> {
+            normalized in setOf("scroll up", "swipe up", "page up") -> {
                 val badge = executeCopilotAction(CopilotAction.SCROLL_UP, null)
                 val reply = if (badge != null) "Scrolled up." else "Nothing scrollable or Jetpack Controls is off."
                 reply to badge
             }
-            normalized.startsWith("tap ") || normalized.startsWith("click ") || normalized.startsWith("press ") -> {
+            normalized.startsWith("tap ") || normalized.startsWith("click ") || normalized.startsWith("press ") || normalized.startsWith("open ") -> {
                 val target = raw.trim().substringAfter(' ').trim()
                 val badge = executeCopilotAction(CopilotAction.TAP_TEXT, target)
                 val reply = if (badge != null) {

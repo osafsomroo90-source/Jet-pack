@@ -50,6 +50,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -190,7 +191,7 @@ private fun AppNavigation(
     val isFirebaseConfigured = remember(context) {
         FirebaseApp.getApps(context).isNotEmpty()
     }
-    var useLocalMode by remember { mutableStateOf(false) }
+    var useLocalMode by rememberSaveable { mutableStateOf(false) }
 
     val auth = remember(isFirebaseConfigured) {
         if (isFirebaseConfigured) Firebase.auth else null
@@ -207,9 +208,10 @@ private fun AppNavigation(
             onContinueLocalMode = { useLocalMode = true }
         )
     } else {
+        val isGuest = user == null
         val uid = user?.uid.orEmpty()
-        val displayName = user?.displayName.orEmpty().ifBlank { "Pilot" }
-        val shellKey = if (uid.isNotBlank()) uid else "local_mode"
+        val displayName = if (isGuest) "Guest Account" else user?.displayName.orEmpty().ifBlank { "Pilot" }
+        val shellKey = if (uid.isNotBlank()) uid else "guest_mode"
         key(shellKey) {
             val joyrideViewModel: JoyrideViewModel = viewModel(
                 key = shellKey,
@@ -234,6 +236,7 @@ private fun AppNavigation(
             )
             JoyrideAuthenticatedShell(
                 viewModel = joyrideViewModel,
+                isGuestMode = isGuest,
                 openCopilotSignal = openCopilotSignal,
                 requestStartSignal = requestStartSignal,
                 onConsumeCopilotSignal = onConsumeCopilotSignal,
@@ -253,6 +256,7 @@ private fun AppNavigation(
 @Composable
 private fun JoyrideAuthenticatedShell(
     viewModel: JoyrideViewModel,
+    isGuestMode: Boolean,
     openCopilotSignal: Boolean,
     requestStartSignal: Boolean,
     onConsumeCopilotSignal: () -> Unit,
@@ -479,6 +483,7 @@ private fun JoyrideAuthenticatedShell(
 
                     JoyrideTab.Controls -> ControlsScreen(
                         userDisplayName = viewModel.userDisplayName,
+                        isGuestMode = isGuestMode,
                         userProfile = userProfile,
                         sessionHistoryState = sessionHistoryState,
                         settings = settings,

@@ -185,8 +185,20 @@ class GeminiCopilotRepository {
             false
         }
         if (!hasFirebase) {
-            throw IllegalStateException(
-                "Cloud Gemini AI needs google-services.json in the build. Voice navigation commands (Go back, Go home, Scroll down, Tap…) still work offline!"
+            val localReply = buildString {
+                if (!accessibilitySummary.isNullOrBlank()) {
+                    append("On your screen right now: ")
+                    append(accessibilitySummary.replace('\n', ' ').take(220))
+                    append(". ")
+                } else {
+                    append("I'm ready in local voice mode. ")
+                }
+                append("Say commands like \"Go back\", \"Go home\", \"Scroll down\", \"Open notifications\", or \"Tap [button name]\".")
+            }
+            return CopilotActionResponse(
+                reply = localReply,
+                action = CopilotAction.NONE,
+                targetText = null
             )
         }
         val chatHistory: List<Content> = recentHistory

@@ -57,6 +57,7 @@ import com.example.ui.FirestoreListState
 @Composable
 fun ControlsScreen(
     userDisplayName: String,
+    isGuestMode: Boolean = false,
     userProfile: UserProfile?,
     sessionHistoryState: FirestoreListState<List<SkydiveSession>>,
     settings: JoyrideSettings,
@@ -147,7 +148,11 @@ fun ControlsScreen(
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Text(
-                                    text = "${userProfile?.totalSessions ?: 0L} synced Jetpack sessions",
+                                    text = if (isGuestMode) {
+                                        "Guest mode • Local voice & screen controls"
+                                    } else {
+                                        "${userProfile?.totalSessions ?: 0L} synced Jetpack sessions"
+                                    },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -162,11 +167,11 @@ fun ControlsScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.Logout,
-                                contentDescription = "Sign out",
+                                contentDescription = if (isGuestMode) "Exit Guest" else "Sign out",
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Sign out")
+                            Text(if (isGuestMode) "Exit" else "Sign out")
                         }
                     }
                 }
@@ -313,7 +318,11 @@ fun ControlsScreen(
                                 )
                             ) {
                                 Text(
-                                    text = "No Jetpack sessions logged yet. Start a live session from Launchpad to record it here.",
+                                    text = if (isGuestMode) {
+                                        "Running in Guest mode. Your voice, TTS, and screen-sharing toggles are saved locally on this device."
+                                    } else {
+                                        "No Jetpack sessions logged yet. Start a live session from Launchpad to record it here."
+                                    },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(16.dp)
