@@ -1,0 +1,31 @@
+<resources>
+    <string name="app_name">Jetpack</string>
+    <string name="accessibility_service_label">Jetpack Controls</string>
+    <string name="accessibility_service_description">Lets Jetpack observe active app context and screen text during live sessions so your AI voice copilot can assist across apps.</string>
+    <string name="qs_tile_label">Jetpack</string>
+    <string name="widget_label">Jetpack</string>
+    <string name="widget_description">Tap Jetpack to launch a live AI screen and voice session. The Jetpack emblem launches into flight while active and returns when stopped.</string>
+    <string name="widget_idle_title">Jetpack</string>
+    <string name="widget_idle_subtitle">Tap to launch</string>
+    <string name="widget_active_title">Jetpack Live</string>
+    <string name="widget_active_subtitle">Returns when stopped</string>
+
+    <string name="nav_launchpad">Launchpad</string>
+    <string name="nav_copilot">Copilot</string>
+    <string name="nav_controls">Controls</string>
+
+    <string name="status_ready">Ready for Launch</string>
+    <string name="status_live">Live Jetpack Session</string>
+    <string name="action_start">Start</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_enable_app_access">Enable app access</string>
+    <string name="action_add_quick_settings">Add to Quick Settings</string>
+    <string name="action_add_widget">Add Widget to Home</string>
+    <string name="action_share_screen">Share Screen</string>
+    <string name="action_ask_screen">Ask About Screen</string>
+    <string name="action_hold_to_talk">Tap to Speak</string>
+    <string name="action_listening">Listening…</string>
+
+    <string name="notification_channel_name">Jetpack Live Session</string>
+    <string name="notification_channel_desc">Controls and 10-minute timer for active Jetpack screen and voice sessions.</string>
+</resources>

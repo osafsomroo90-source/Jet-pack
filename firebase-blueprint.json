@@ -1,0 +1,126 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user's Joyride copilot preferences and session count",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the profile owner"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name"
+        },
+        "autoSpeakReplies": {
+          "type": "boolean",
+          "description": "Whether Joy speaks replies aloud via TTS"
+        },
+        "includeScreenContext": {
+          "type": "boolean",
+          "description": "Whether live screen capture frames are attached to prompts"
+        },
+        "includeAccessibilityTree": {
+          "type": "boolean",
+          "description": "Whether Joyride Controls UI context is attached to prompts"
+        },
+        "totalSessions": {
+          "type": "integer",
+          "description": "Total number of Skydive sessions launched by this user"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (FieldValue.serverTimestamp())"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated (FieldValue.serverTimestamp())"
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "autoSpeakReplies",
+        "includeScreenContext",
+        "includeAccessibilityTree",
+        "totalSessions",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SkydiveSession": {
+      "title": "SkydiveSession",
+      "description": "A recorded Joyride live screen and voice session for the authenticated user",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the session owner"
+        },
+        "title": {
+          "type": "string",
+          "description": "Human-readable session label"
+        },
+        "summary": {
+          "type": "string",
+          "description": "Latest prompt or session summary note"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["SCREEN_AND_VOICE", "VOICE_ONLY", "COPILOT_CHAT"],
+          "description": "Capture mode used during the session"
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "description": "Elapsed session duration in seconds (0..600)"
+        },
+        "promptCount": {
+          "type": "integer",
+          "description": "Number of prompts sent in this session"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "COMPLETED"],
+          "description": "Lifecycle state of the session"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when session started (FieldValue.serverTimestamp())"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when session was last updated (FieldValue.serverTimestamp())"
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "mode",
+        "durationSeconds",
+        "promptCount",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "User copilot profile and synced preferences"
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": {
+        "$ref": "#/entities/SkydiveSession"
+      },
+      "description": "Per-user Skydive session history logs"
+    }
+  }
+}

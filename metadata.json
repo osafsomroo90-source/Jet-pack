@@ -1,0 +1,6 @@
+{
+  "name": "Jetpack",
+  "description": "Jetpack is a foreground AI screen and voice copilot for Android with Quick Settings, Home Widget, and accessibility voice control.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
