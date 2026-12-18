@@ -19,27 +19,32 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 
 class JoyrideFirestoreRepository(
-    private val db: FirebaseFirestore,
-    private val auth: FirebaseAuth = Firebase.auth
+    private val db: FirebaseFirestore?,
+    private val auth: FirebaseAuth?
 ) {
+    constructor(db: FirebaseFirestore) : this(db = db, auth = Firebase.auth)
+
     constructor(context: Context) : this(
-        FirebaseFirestore.getInstance(
+        db = FirebaseFirestore.getInstance(
             context.applicationContext.getString(R.string.firestore_database_id)
-        )
+        ),
+        auth = Firebase.auth
     )
 
     private fun requireUserId(): String =
-        auth.currentUser?.uid
+        auth?.currentUser?.uid
             ?: throw IllegalStateException("User must be signed in with Google before accessing Firestore.")
 
     suspend fun ensureUserProfile(
         displayName: String,
         initialSettings: JoyrideSettings
     ): Result<Unit> {
-        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}"
+        val firestore = db ?: return Result.success(Unit)
+        val firebaseAuth = auth ?: return Result.success(Unit)
+        var docPath = "users/${firebaseAuth.currentUser?.uid ?: "unauthenticated"}"
         return try {
             val uid = requireUserId()
-            val docRef = db.collection("users").document(uid)
+            val docRef = firestore.collection("users").document(uid)
             docPath = docRef.path
             val snapshot = docRef.get().await()
             if (!snapshot.exists()) {
@@ -66,8 +71,12 @@ class JoyrideFirestoreRepository(
     }
 
     fun observeUserProfile(userId: String): Flow<UserProfile?> = flow {
-        if (userId.isBlank()) return@flow
-        val docRef = db.collection("users").document(userId)
+        val firestore = db
+        if (firestore == null || userId.isBlank()) {
+            emit(null)
+            return@flow
+        }
+        val docRef = firestore.collection("users").document(userId)
         docRef.snapshots()
             .map { snapshot ->
                 if (!snapshot.exists()) null
@@ -82,7 +91,7 @@ class JoyrideFirestoreRepository(
                     .firstOrNull()
                 if (firestoreError == null && error is CancellationException) throw error
                 val toLog = firestoreError ?: (error as? Exception)
-                if (toLog != null && auth.currentUser?.uid == userId) {
+                if (toLog != null && auth?.currentUser?.uid == userId) {
                     handleFirestoreError(toLog, OperationType.GET, docRef.path)
                 }
                 throw error
@@ -91,9 +100,13 @@ class JoyrideFirestoreRepository(
     }
 
     fun observeSessions(userId: String): Flow<List<SkydiveSession>> = flow {
-        if (userId.isBlank()) return@flow
+        val firestore = db
+        if (firestore == null || userId.isBlank()) {
+            emit(emptyList())
+            return@flow
+        }
         val path = "users/$userId/sessions"
-        db.collection("users")
+        firestore.collection("users")
             .document(userId)
             .collection("sessions")
             .orderBy("createdAt", Query.Direction.DESCENDING)
@@ -111,7 +124,7 @@ class JoyrideFirestoreRepository(
                     .firstOrNull()
                 if (firestoreError == null && error is CancellationException) throw error
                 val toLog = firestoreError ?: (error as? Exception)
-                if (toLog != null && auth.currentUser?.uid == userId) {
+                if (toLog != null && auth?.currentUser?.uid == userId) {
                     handleFirestoreError(toLog, OperationType.LIST, path)
                 }
                 throw error
@@ -125,11 +138,12 @@ class JoyrideFirestoreRepository(
         includeScreenContext: Boolean,
         includeAccessibilityTree: Boolean
     ): Result<Unit> {
+        val firestore = db ?: return Result.success(Unit)
         var docPath = "users/$userId"
         return try {
             val uid = requireUserId()
             check(uid == userId) { "Signed-in user changed; refusing cross-user write." }
-            val docRef = db.collection("users").document(uid)
+            val docRef = firestore.collection("users").document(uid)
             docPath = docRef.path
             docRef.update(
                 mapOf(
@@ -153,13 +167,14 @@ class JoyrideFirestoreRepository(
         title: String,
         mode: String
     ): Result<String> {
+        val firestore = db ?: return Result.success("")
         var docPath = "users/$userId/sessions"
         return try {
             val uid = requireUserId()
             check(uid == userId) { "Signed-in user changed; refusing cross-user write." }
             val safeMode = if (mode in ALLOWED_MODES) mode else SkydiveSession.MODE_COPILOT_CHAT
             val safeTitle = title.trim().take(120).ifBlank { "Skydive Session" }
-            val sessionRef = db.collection("users")
+            val sessionRef = firestore.collection("users")
                 .document(uid)
                 .collection("sessions")
                 .document()
@@ -177,7 +192,7 @@ class JoyrideFirestoreRepository(
             )
             sessionRef.set(payload).await()
 
-            db.collection("users").document(uid).update(
+            firestore.collection("users").document(uid).update(
                 mapOf(
                     "totalSessions" to FieldValue.increment(1L),
                     "updatedAt" to FieldValue.serverTimestamp()
@@ -201,12 +216,14 @@ class JoyrideFirestoreRepository(
         promptCount: Long,
         completed: Boolean
     ): Result<Unit> {
+        val firestore = db ?: return Result.success(Unit)
+        if (sessionId.isBlank()) return Result.success(Unit)
         var docPath = "users/$userId/sessions/$sessionId"
         return try {
             val uid = requireUserId()
             check(uid == userId) { "Signed-in user changed; refusing cross-user write." }
             require(sessionId.isNotBlank()) { "Session ID must not be blank" }
-            val docRef = db.collection("users")
+            val docRef = firestore.collection("users")
                 .document(uid)
                 .collection("sessions")
                 .document(sessionId)
@@ -239,12 +256,13 @@ class JoyrideFirestoreRepository(
     }
 
     suspend fun deleteSession(userId: String, sessionId: String): Result<Unit> {
+        val firestore = db ?: return Result.success(Unit)
         var docPath = "users/$userId/sessions/$sessionId"
         return try {
             val uid = requireUserId()
             check(uid == userId) { "Signed-in user changed; refusing cross-user write." }
             require(sessionId.isNotBlank()) { "Session ID must not be blank" }
-            val docRef = db.collection("users")
+            val docRef = firestore.collection("users")
                 .document(uid)
                 .collection("sessions")
                 .document(sessionId)

@@ -80,8 +80,10 @@ import com.example.ui.screens.LiveCopilotScreen
 import com.example.ui.theme.JoyrideTheme
 import com.example.widget.JoyrideWidgetProvider
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.flow.flowOf
 
 class MainActivity : ComponentActivity() {
 
@@ -184,28 +186,46 @@ private fun AppNavigation(
     onRequestPinQuickSettings: ((String) -> Unit) -> Unit,
     onRequestPinWidget: ((String) -> Unit) -> Unit
 ) {
-    val auth = Firebase.auth
-    val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(
-        initialValue = auth.currentUser
+    val context = LocalContext.current
+    val isFirebaseConfigured = remember(context) {
+        FirebaseApp.getApps(context).isNotEmpty()
+    }
+    var useLocalMode by remember { mutableStateOf(false) }
+
+    val auth = remember(isFirebaseConfigured) {
+        if (isFirebaseConfigured) Firebase.auth else null
+    }
+    val currentUser by (auth?.authStateFlow() ?: flowOf(null)).collectAsStateWithLifecycle(
+        initialValue = auth?.currentUser
     )
     val user = currentUser
 
-    if (user == null) {
-        AuthScreen(onAuthSuccess = {})
+    if (user == null && !useLocalMode) {
+        AuthScreen(
+            onAuthSuccess = {},
+            isFirebaseConfigured = isFirebaseConfigured,
+            onContinueLocalMode = { useLocalMode = true }
+        )
     } else {
-        key(user.uid) {
-            val uid = user.uid
-            val displayName = user.displayName.orEmpty().ifBlank { "Pilot" }
+        val uid = user?.uid.orEmpty()
+        val displayName = user?.displayName.orEmpty().ifBlank { "Pilot" }
+        val shellKey = if (uid.isNotBlank()) uid else "local_mode"
+        key(shellKey) {
             val joyrideViewModel: JoyrideViewModel = viewModel(
-                key = uid,
+                key = shellKey,
                 factory = viewModelFactory {
                     initializer {
                         val app = checkNotNull(this[APPLICATION_KEY]) as Application
-                        val databaseId = app.getString(R.string.firestore_database_id)
-                        val db = FirebaseFirestore.getInstance(databaseId)
+                        val firestoreRepo = if (isFirebaseConfigured && uid.isNotBlank()) {
+                            val databaseId = app.getString(R.string.firestore_database_id)
+                            val db = FirebaseFirestore.getInstance(databaseId)
+                            JoyrideFirestoreRepository(db)
+                        } else {
+                            JoyrideFirestoreRepository(db = null, auth = null)
+                        }
                         JoyrideViewModel(
                             application = app,
-                            firestoreRepository = JoyrideFirestoreRepository(db),
+                            firestoreRepository = firestoreRepo,
                             currentUserId = uid,
                             userDisplayName = displayName
                         )
@@ -223,7 +243,8 @@ private fun AppNavigation(
                 },
                 onRequestPinWidget = {
                     onRequestPinWidget { msg -> joyrideViewModel.showStatusMessage(msg) }
-                }
+                },
+                onLocalSignOut = { useLocalMode = false }
             )
         }
     }
@@ -237,7 +258,8 @@ private fun JoyrideAuthenticatedShell(
     onConsumeCopilotSignal: () -> Unit,
     onConsumeRequestStartSignal: () -> Unit,
     onRequestPinQuickSettings: () -> Unit,
-    onRequestPinWidget: () -> Unit
+    onRequestPinWidget: () -> Unit,
+    onLocalSignOut: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -471,6 +493,7 @@ private fun JoyrideAuthenticatedShell(
                         onDeleteSession = viewModel::deleteCloudSession,
                         onSignOutClick = {
                             viewModel.stopForegroundSession()
+                            onLocalSignOut()
                             signOut(credentialManager = credentialManager, scope = scope)
                         }
                     )

@@ -3,6 +3,7 @@ package com.example.ai
 import android.graphics.Bitmap
 import android.util.Log
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.Content
@@ -177,6 +178,17 @@ class GeminiCopilotRepository {
         accessibilitySummary: String?,
         recentHistory: List<CopilotMessage>
     ): CopilotActionResponse {
+        val hasFirebase = try {
+            FirebaseApp.getInstance()
+            true
+        } catch (_: Exception) {
+            false
+        }
+        if (!hasFirebase) {
+            throw IllegalStateException(
+                "Cloud Gemini AI needs google-services.json in the build. Voice navigation commands (Go back, Go home, Scroll down, Tap…) still work offline!"
+            )
+        }
         val chatHistory: List<Content> = recentHistory
             .takeLast(6)
             .filter { it.text.isNotBlank() }
